@@ -11,6 +11,7 @@ import tkinter as tk
 from tkinter import font as tkFont
 import pathlib
 import math
+from urllib.parse import urljoin
 from PIL import Image, ImageTk
 from io import BytesIO
 
@@ -192,14 +193,21 @@ class MusicScreen:
         ma_url = str(album_art_music_assistant_url or "").strip()
         api_url = str(album_art_api_url or "").strip()
 
+        base_url = str(getattr(self.main_app.settings, "home_assistant_api_base_url", "") or "")
+
+        def absolute_url(url):
+            if url.startswith(("http://", "https://")):
+                return url
+            return urljoin(base_url.rstrip("/") + "/", url) if base_url else None
+
         if prefer_ma and ma_url:
-            return ma_url, "music_assistant"
+            return absolute_url(ma_url), "music_assistant"
         if api_url:
-            if api_url.startswith("http://") or api_url.startswith("https://"):
+            if api_url.startswith(("http://", "https://")):
                 return api_url, "direct_url"
-            return str(getattr(self.main_app.settings, "home_assistant_api_base_url", "") or "") + api_url, "home_assistant_proxy"
+            return absolute_url(api_url), "home_assistant_proxy"
         if ma_url:
-            return ma_url, "music_assistant_fallback"
+            return absolute_url(ma_url), "music_assistant_fallback"
         return None, "none"
 
     def clear_current(self):

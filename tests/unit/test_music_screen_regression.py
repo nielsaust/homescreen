@@ -7,6 +7,31 @@ from app.ui.screens.music_screen import MusicScreen
 
 
 class TestMusicScreenRegression(unittest.TestCase):
+    def test_art_url_resolves_relative_music_assistant_fallback(self):
+        screen = MusicScreen.__new__(MusicScreen)
+        screen.main_app = SimpleNamespace(settings=SimpleNamespace(
+            prefer_music_assistant_url=False,
+            home_assistant_api_base_url="https://ha.example/",
+        ))
+
+        url, source = screen._resolve_album_art_url(
+            "", "/api/media_player_proxy/player?token=abc&cache=123"
+        )
+
+        self.assertEqual(url, "https://ha.example/api/media_player_proxy/player?token=abc&cache=123")
+        self.assertEqual(source, "music_assistant_fallback")
+
+        screen.main_app.settings.prefer_music_assistant_url = True
+        url, source = screen._resolve_album_art_url(
+            "/api/media_player_proxy/other", "/api/media_player_proxy/player"
+        )
+        self.assertEqual(url, "https://ha.example/api/media_player_proxy/player")
+        self.assertEqual(source, "music_assistant")
+
+        url, source = screen._resolve_album_art_url("", "https://i.scdn.co/image/abc")
+        self.assertEqual(url, "https://i.scdn.co/image/abc")
+        self.assertEqual(source, "music_assistant")
+
     def _make_screen(self, music_object):
         screen = MusicScreen.__new__(MusicScreen)
         screen.main_app = SimpleNamespace(
@@ -24,7 +49,7 @@ class TestMusicScreenRegression(unittest.TestCase):
         def _clear_current():
             calls["clear"] += 1
 
-        def _maybe_load_album_art(_url):
+        def _maybe_load_album_art(_url, _music_assistant_url=None):
             calls["art"] += 1
 
         def _show_overlays(_artist, _title, _album, _channel):
