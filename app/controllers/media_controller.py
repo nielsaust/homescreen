@@ -28,9 +28,9 @@ class MediaController:
             return
         self.main_app.mqtt_controller.publish_action("media-play-pause")
         if self.main_app.music_object and self.main_app.music_object.state == "playing":
-            self.main_app.display_controller.place_action_label(image="pause-white.png")
+            self.main_app.display_controller.show_action_feedback("pause")
         else:
-            self.main_app.display_controller.place_action_label(image="play-white.png")
+            self.main_app.display_controller.show_action_feedback("play")
 
     def media_skip_song(self, next_previous):
         if not self._ensure_mqtt_enabled():
@@ -48,10 +48,10 @@ class MediaController:
         if can_skip_track:
             if next_previous == "next":
                 self.main_app.mqtt_controller.publish_action("media-next")
-                self.main_app.display_controller.place_action_label(image="forward-white.png")
+                self.main_app.display_controller.show_action_feedback("next")
             else:
                 self.main_app.mqtt_controller.publish_action("media-previous")
-                self.main_app.display_controller.place_action_label(image="backward-white.png")
+                self.main_app.display_controller.show_action_feedback("previous")
         else:
             logger.info("Can't skip song; radio is playing.")
 
@@ -60,7 +60,7 @@ class MediaController:
             return
         if up_down == "up":
             self.main_app.mqtt_controller.publish_action("media-volume-up")
-            self.main_app.display_controller.place_action_label(image="volume-up-white.png")
+            self.main_app.display_controller.show_action_feedback("volume_up")
         else:
             self.main_app.mqtt_controller.publish_action("media-volume-down")
-            self.main_app.display_controller.place_action_label(image="volume-down-white.png")
+            self.main_app.display_controller.show_action_feedback("volume_down")

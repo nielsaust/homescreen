@@ -626,10 +626,10 @@ class MenuScreen:
     def _show_unavailable_feedback(self, button_id):
         required_settings = self.button_setting_requirements.get(button_id, [])
         if "enable_mqtt" in required_settings:
-            self.main_app.display_controller.place_action_label(text=self.main_app.mqtt_unavailable_message())
+            self.main_app.display_controller.show_action_feedback("connection", detail=self.main_app.mqtt_unavailable_message())
             return
-        self.main_app.display_controller.place_action_label(
-            text=self.main_app.t(
+        self.main_app.display_controller.show_action_feedback(
+            "unavailable", detail=self.main_app.t(
                 "feedback.feature_unavailable",
                 default="Feature unavailable right now",
             )

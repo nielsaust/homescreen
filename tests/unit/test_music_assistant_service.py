@@ -32,12 +32,14 @@ class TestMusicAssistantService(unittest.TestCase):
     @patch("app.services.music_assistant_service.requests.post")
     def test_auth_and_connection_errors_are_safe_to_display(self, post):
         post.return_value.status_code = 401
-        with self.assertRaisesRegex(MusicAssistantError, "token"):
+        with self.assertRaisesRegex(MusicAssistantError, "token") as unauthorized:
             self.service.command("players/all")
+        self.assertEqual(unauthorized.exception.feedback_kind, "setup")
         post.side_effect = requests.Timeout("secret URL or token")
         with self.assertRaises(MusicAssistantError) as caught:
             self.service.command("players/all")
         self.assertNotIn("secret", str(caught.exception))
+        self.assertEqual(caught.exception.feedback_kind, "connection")
 
     def test_radios_paginates_and_ignores_invalid_items(self):
         first = [{"uri": f"library://radio/{n}"} for n in range(100)]

@@ -282,6 +282,30 @@ Behavior note:
 - The `back` button inside submenus is not selectable/movable.
 - Hidden items are filtered at runtime and are only manageable via `make menu-item-scaffold` (`edit` mode).
 
+## Central Action Feedback
+
+The central feedback slot is shared by media controls and action notifications.
+All current callers use icons through `show_action_feedback`; diagnostic text is
+logged as `ui/feedback.show` rather than placed inside the small icon tile.
+The existing icon dimensions, padding and timeout settings still apply.
+
+| Situation | Previous text / feedback | Icon |
+| --- | --- | --- |
+| Loading radios or favorite playlists | “Radiostations laden…” / “Favoriete playlists laden…” | Hourglass |
+| Starting radio or playlist | “Starten: …” | Hourglass |
+| Playback command accepted | “Afspelen: …” | Play |
+| Empty radio library or playlist favorites | “Geen radiostations…” / “Geen favoriete playlists…” | Information circle |
+| Missing setup, MA address/token/player, invalid token or insufficient permissions | Setup instructions | Settings gear |
+| MQTT unavailable, MA connection failure or timeout | Connection error/reason | Crossed-out Wi-Fi |
+| Other API errors or unavailable feature/player queue | Error / “Functie nu niet beschikbaar” | Warning triangle |
+| Play/pause, next/previous, volume | Existing transport feedback | Same media icons |
+
+Only one action icon is visible at a time. Busy indicators stay until the MA
+request completes or the user leaves the music menu. Success/failure replaces
+the hourglass. Old callbacks cannot dismiss a newer icon. An empty list shows
+the information icon and keeps Back/Refresh available. The global
+`show_feedback_label_timeout=0` still disables feedback.
+
 ## Quick Validation
 
 Run:

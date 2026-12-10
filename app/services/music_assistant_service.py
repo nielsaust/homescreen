@@ -11,6 +11,10 @@ from PIL import Image, ImageOps
 class MusicAssistantError(Exception):
     """A connection, configuration or command error safe to show in the UI."""
 
+    def __init__(self, message, feedback_kind="error"):
+        super().__init__(message)
+        self.feedback_kind = feedback_kind
+
 
 class MusicAssistantService:
     def __init__(self, settings):
@@ -21,9 +25,9 @@ class MusicAssistantService:
 
     def validate(self):
         if urlparse(self.base_url).scheme not in {"http", "https"} or not urlparse(self.base_url).netloc:
-            raise MusicAssistantError("Stel het Music Assistant-serveradres in.")
+            raise MusicAssistantError("Stel het Music Assistant-serveradres in.", "setup")
         if not self.token:
-            raise MusicAssistantError("Stel het Music Assistant-toegangstoken in.")
+            raise MusicAssistantError("Stel het Music Assistant-toegangstoken in.", "setup")
 
     def command(self, command, **args):
         self.validate()
@@ -35,11 +39,12 @@ class MusicAssistantService:
                 timeout=(5, 20), verify=self.verify_ssl,
             )
             if response.status_code in {401, 403}:
-                raise MusicAssistantError("Controleer het Music Assistant-token en de rechten.")
+                raise MusicAssistantError("Controleer het Music Assistant-token en de rechten.", "setup")
             response.raise_for_status()
             data = response.json()
         except (requests.RequestException, ValueError) as exc:
-            raise MusicAssistantError("Music Assistant is niet bereikbaar of gaf een ongeldig antwoord.") from exc
+            kind = "connection" if isinstance(exc, (requests.ConnectionError, requests.Timeout)) else "error"
+            raise MusicAssistantError("Music Assistant is niet bereikbaar of gaf een ongeldig antwoord.", kind) from exc
         if isinstance(data, dict) and "error_code" in data:
             raise MusicAssistantError("Music Assistant kon de opdracht niet uitvoeren.")
         # HTTP normally returns the result directly; also accept wrapped responses.
@@ -69,7 +74,7 @@ class MusicAssistantService:
 
     def play_media(self, uri):
         if not self.player_id:
-            raise MusicAssistantError("Stel de Music Assistant-speler in.")
+            raise MusicAssistantError("Stel de Music Assistant-speler in.", "setup")
         queue = self.command("player_queues/get_active_queue", player_id=self.player_id)
         queue_id = queue.get("queue_id") if isinstance(queue, dict) else None
         if not queue_id:
@@ -81,7 +86,7 @@ class MusicAssistantService:
                                  if isinstance(item, dict) and item.get("queue_id") == self.player_id
                                  and item.get("available", True)), None)
         if not queue_id:
-            raise MusicAssistantError("Geen beschikbare wachtrij voor de ingestelde speler.")
+            raise MusicAssistantError("Geen beschikbare wachtrij voor de ingestelde speler.", "unavailable")
         self.command("player_queues/play_media", queue_id=queue_id, media=uri, option="replace")
 
     def thumbnail(self, station, size):

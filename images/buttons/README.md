@@ -16,3 +16,12 @@ Notes:
 - Keep high contrast so icons stay visible on active/inactive button colors.
 - Use simple shapes; avoid tiny details that disappear on the touchscreen.
 - Use short, lowercase filenames with dashes (example: `volume-up.png`).
+
+Central feedback icons use white versions from the same set (96 × 96 PNG):
+
+- `hourglass-white.png`: [Empty Hourglass](https://img.icons8.com/forma-regular-filled/96/FFFFFF/empty-hourglass.png)
+- `settings-white.png`: [Settings](https://img.icons8.com/forma-regular-filled/96/FFFFFF/settings.png)
+- `error-white.png`: [Error](https://img.icons8.com/forma-regular-filled/96/FFFFFF/error.png)
+- `info-white.png`: [Info](https://img.icons8.com/forma-regular-filled/96/FFFFFF/info.png)
+
+The mapping from action/status to image is in `app/ui/feedback_icons.py`.

@@ -420,6 +420,12 @@ class DisplayController:
     def hold_action_label(self, label):
         self.ui_render.hold_action_label(label)
 
+    def show_action_feedback(self, kind, detail=None, timeout_ms=None):
+        return self.ui_render.show_action_feedback(kind, detail=detail, timeout_ms=timeout_ms)
+
+    def dismiss_action_label(self, label):
+        self.ui_render.dismiss_action_label(label)
+
     def release_action_label(self, label, timeout_ms=None):
         self.ui_render.release_action_label(label, timeout_ms=timeout_ms)
 

@@ -96,7 +96,7 @@ Station logos fit the same 96 × 96 icon area as the existing menu buttons,
 preserving their proportions. Swipe through pages as usual. **Terug** returns
 to Music and **Vernieuwen** fetches the library again. A missing/broken logo uses
 the music icon. Empty libraries and connection/configuration errors show a
-message while navigation stays available.
+status icon while navigation stays available; details are recorded in the log.
 
 Tapping a station replaces the active queue of the configured player with that
 station and starts playback. When an external source such as AirPlay is active,
@@ -113,5 +113,16 @@ configuration wizard rerun is needed to add the new button to an existing menu.
 
 Covers use the same 96 × 96 icon area, pagination, refresh and back navigation as
 Radio. Tapping a playlist starts it on the configured player and replaces that
-player's queue. Empty favorites and failed requests show a message. Playback
+player's queue. Empty favorites and failed requests show a status icon. Playback
 metadata still arrives through the existing MQTT integration.
+
+Radio/playlist loading and startup use a held hourglass in the central feedback
+slot. It disappears after the list loads and changes to Play once a playback
+command is accepted. See `docs/menu-system.md` for the full icon mapping.
+
+**Vernieuwen** re-reads the current Music Assistant library (radios or favorite
+playlists) and reloads the artwork. It does not initiate a provider sync or start
+playback. The existing list and Back/Refresh controls remain visible while the
+request runs. On success the items are replaced, retaining the current page
+where possible. On failure the previous list remains and Refresh can be retried.
+Repeated taps while loading are ignored. Navigating away invalidates late results.

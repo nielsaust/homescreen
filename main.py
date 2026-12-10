@@ -208,7 +208,7 @@ class MainApp:
         message = self.t("feedback.setup_required", default="First complete {setup_name} setup", setup_name=localized_setup)
         log_event(logger, logging.WARNING, "app", "setup.required", setup=setup_name)
         if hasattr(self, "display_controller") and self.display_controller:
-            self.display_controller.place_action_label(text=message)
+            self.display_controller.show_action_feedback("setup", detail=message)
 
     def t(self, key: str, default: str | None = None, **kwargs) -> str:
         if hasattr(self, "i18n") and self.i18n is not None:

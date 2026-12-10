@@ -8,6 +8,7 @@ import logging
 import tkinter as tk
 from PIL import Image, ImageTk
 from app.observability.domain_logger import log_event
+from app.ui.feedback_icons import FEEDBACK_ICONS
 
 logger = logging.getLogger(__name__)
 
@@ -76,16 +77,25 @@ class UiRenderService:
         if timeout_ms <= 0:
             return
 
-        def remove():
-            self._cancel_label_timeout(label)
-            if label in self.action_labels:
-                self.action_labels.remove(label)
-            try:
-                label.destroy()
-            except Exception:
-                pass
+        self._label_timeouts[label] = self.main_app.root.after(timeout_ms, lambda: self.dismiss_action_label(label))
 
-        self._label_timeouts[label] = self.main_app.root.after(timeout_ms, remove)
+    def dismiss_action_label(self, label: tk.Label | None) -> None:
+        if label is None or label not in self.action_labels:
+            return
+        self._cancel_label_timeout(label)
+        self.action_labels.remove(label)
+        if self.current_overlay_label is label:
+            self.current_overlay_label = None
+        try:
+            label.destroy()
+        except tk.TclError:
+            pass
+
+    def show_action_feedback(self, kind: str, detail: str | None = None, timeout_ms: int | None = None):
+        image = FEEDBACK_ICONS[kind]
+        log_event(logger, logging.WARNING if kind in {"error", "connection", "setup", "unavailable"}
+                  else logging.INFO, "ui", "feedback.show", kind=kind, detail=detail)
+        return self.place_action_label(image=image, timeout_ms=timeout_ms)
 
     def hold_action_label(self, label: tk.Label | None) -> None:
         if label is None:
@@ -111,6 +121,10 @@ class UiRenderService:
         if self.main_app.settings.show_feedback_label_timeout == 0:
             log_event(logger, logging.INFO, "ui", "feedback_label.skipped", reason="disabled_in_settings")
             return None
+
+        # A single feedback slot: old timers must never reveal an earlier icon.
+        for previous in list(self.action_labels):
+            self.dismiss_action_label(previous)
 
         is_text_label = text is not None and image is None
         if is_text_label:
