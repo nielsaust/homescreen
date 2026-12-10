@@ -38,6 +38,10 @@ Startup-triggered actions are configured separately in `local_config/startup_act
 - Menu items support optional integer `order`.
 - Runtime rendering sorts by `order` (lower first).
 - Items without `order` keep stable fallback ordering after ordered entries.
+- The Idle screen menu uses `idle_screen_options`. The old wizard-generated
+  `weather_options` alias is merged automatically at load time, keeping the
+  established tile's location, order and custom controls. Existing devices only
+  need a restart after updating; no configuration wizard rerun is necessary.
 - `make configuration` preserves existing `order` values, including their absence,
   and hidden flags when updating feature menu defaults. Configuring Music only
   updates Music; configuring Weather only updates Weather.

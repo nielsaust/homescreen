@@ -81,7 +81,9 @@ Localization
   - When disabled, related MQTT topics are set to empty strings.
 - Feature menu wiring
   - Music enabled: ensures `music` menu with media toggles exists.
-  - Weather enabled: ensures `weather_options` menu with `show_on_idle` toggle exists.
+  - Weather configuration: reuses `idle_screen_options` wherever it already lives
+    (including inside Options). This menu remains available for time/off when
+    weather is disabled. The old `weather_options` alias is merged automatically.
   - If one of these items already exists, the wizard asks whether to overwrite it with the default structure.
 
 5. Auto-start/update setup

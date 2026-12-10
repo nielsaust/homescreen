@@ -23,6 +23,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.config.mqtt_topics import load_mqtt_topics, save_local_mqtt_topics
+from app.ui.menu_config_loader import normalize_idle_screen_menu
 
 MUSIC_BUTTON_REQUIREMENTS: dict[str, list[str]] = {
     "music": ["enable_mqtt", "enable_music"],
@@ -160,10 +161,13 @@ def _save_menu_config(data: dict) -> None:
     MENU_PATH.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def _find_top_level_item(menu_schema: list[dict], item_id: str) -> dict | None:
+def _find_menu_item(menu_schema: list[dict], item_id: str) -> dict | None:
     for item in menu_schema:
         if item.get("id") == item_id:
             return item
+        nested = _find_menu_item(item.get("screen") or [], item_id)
+        if nested is not None:
+            return nested
     return None
 
 
@@ -219,15 +223,6 @@ def _remove_music_menu_contracts(config: dict) -> None:
         _remove_state_spec(state_specs, str(spec.get("button_id", "")))
 
 
-def _remove_weather_menu_contracts(config: dict) -> None:
-    button_reqs = config.setdefault("button_setting_requirements", {})
-    for button_id in WEATHER_BUTTON_REQUIREMENTS:
-        button_reqs.pop(button_id, None)
-    state_specs = config.setdefault("state_specs", [])
-    for spec in WEATHER_STATE_SPECS:
-        _remove_state_spec(state_specs, str(spec.get("button_id", "")))
-
-
 def _music_menu_item() -> dict:
     return {
         "id": "music",
@@ -255,7 +250,7 @@ def _music_menu_item() -> dict:
 
 def _weather_menu_item() -> dict:
     return {
-        "id": "weather_options",
+        "id": "idle_screen_options",
         "text": "Idle screen",
         "image": "weather.png",
         "action": "open_page",
@@ -270,7 +265,7 @@ def _weather_menu_item() -> dict:
 
 
 def _upsert_menu_item(menu_schema: list[dict], item: dict, ask_overwrite: bool) -> bool:
-    existing = _find_top_level_item(menu_schema, item.get("id", ""))
+    existing = _find_menu_item(menu_schema, item.get("id", ""))
     if existing is None:
         menu_schema.append(item)
         return True
@@ -321,14 +316,10 @@ def _apply_feature_menu_defaults(settings: dict, ask_overwrite: bool, feature: s
         _remove_music_menu_contracts(config)
         changed = len(menu_schema) != before or changed
 
-    if feature in (None, "weather") and bool(settings.get("enable_weather", False)):
+    if feature in (None, "weather"):
+        normalize_idle_screen_menu(config)
         _ensure_weather_menu_contracts(config)
         changed = _upsert_menu_item(menu_schema, _weather_menu_item(), ask_overwrite) or changed
-    elif feature in (None, "weather"):
-        before = len(menu_schema)
-        _remove_top_level_item(menu_schema, "weather_options")
-        _remove_weather_menu_contracts(config)
-        changed = len(menu_schema) != before or changed
 
     after_config = json.dumps(config, sort_keys=True, ensure_ascii=False)
     if changed or before_config != after_config:

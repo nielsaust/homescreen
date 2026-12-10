@@ -24,6 +24,7 @@ def _load_raw() -> dict:
 
 def load_menu_config() -> dict:
     config = _load_raw()
+    normalize_idle_screen_menu(config)
     # Existing installations keep their personal menu; add the new built-in item
     # in memory so upgrading does not require replacing local menu.json.
     for entry in _flatten_entries(config.get("menu_schema", [])):
@@ -42,6 +43,34 @@ def load_menu_config() -> dict:
                         button["order"] = previous_order + 1
                     children.insert(index, button)
     return config
+
+
+def normalize_idle_screen_menu(config: dict) -> None:
+    """Keep the established Idle menu; merge the wizard's old alias into it."""
+    entries = _flatten_entries(config.get("menu_schema", []))
+    idle_menus = [entry for entry in entries if entry.get("id") == "idle_screen_options"]
+    legacy_menus = [entry for entry in entries if entry.get("id") == "weather_options"]
+    if not legacy_menus:
+        return
+    primary = idle_menus[0] if idle_menus else legacy_menus[0]
+    primary["id"] = "idle_screen_options"
+    duplicates = [entry for entry in legacy_menus if entry is not primary]
+    children = primary.setdefault("screen", [])
+    known_ids = {child.get("id") for child in children}
+    for duplicate in duplicates:
+        for child in duplicate.get("screen", []):
+            if child.get("action") == "back" or child.get("id") in known_ids:
+                continue
+            children.append(copy.deepcopy(child))
+            known_ids.add(child.get("id"))
+
+    def remove_duplicates(container):
+        container[:] = [entry for entry in container if not any(entry is old for old in duplicates)]
+        for entry in container:
+            if isinstance(entry.get("screen"), list):
+                remove_duplicates(entry["screen"])
+
+    remove_duplicates(config.get("menu_schema", []))
 
 
 def save_local_menu_config(data: dict) -> None:
