@@ -119,7 +119,11 @@ class ActionDispatcher:
             return
         if kind == "media":
             op = spec.get("op")
-            if op == "play_pause":
+            if op == "radio":
+                menu = self.main_app.display_controller.screen_objects.get("menu")
+                if menu is not None:
+                    menu.radio.open()
+            elif op == "play_pause":
                 self.main_app.media_controller.media_play_pause()
             elif op == "volume":
                 self.main_app.media_controller.media_volume(spec.get("arg"))

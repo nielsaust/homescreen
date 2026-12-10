@@ -66,3 +66,40 @@ Generate a Home Assistant script snippet from current local settings:
 ```bash
 python3 tools/generate_ha_music_script.py
 ```
+
+## Radio via Music Assistant
+
+The Music menu includes **Radio**. Opening it fetches all radio stations saved in
+your Music Assistant library (including stations beyond the first API page).
+Add stations to that library in Music Assistant first; this is not a search of
+the entire Radio Browser/TuneIn catalogue.
+
+Configure these values in `local_config/settings.json`, then restart Homescreen:
+
+```json
+{
+  "music_assistant_api_base_url": "http://192.168.1.10:8095",
+  "music_assistant_api_token": "YOUR_MA_ACCESS_TOKEN",
+  "music_assistant_player_id": "YOUR_MA_PLAYER_ID"
+}
+```
+
+Use the direct Music Assistant server address, not the Home Assistant Ingress
+URL. Create a long-lived token in Music Assistant under **Settings → Profile**;
+it must allow reading the library and controlling playback. The player ID is
+the Music Assistant player ID, not a Home Assistant `media_player.*` entity ID.
+You can find players using the MA `players/all` API command. See the
+[Music Assistant API documentation](https://www.music-assistant.io/api/) and
+your server's `/api-docs` for commands and IDs.
+
+Station logos fit the same 96 × 96 icon area as the existing menu buttons,
+preserving their proportions. Swipe through pages as usual. **Terug** returns
+to Music and **Vernieuwen** fetches the library again. A missing/broken logo uses
+the music icon. Empty libraries and connection/configuration errors show a
+message while navigation stays available.
+
+Tapping a station replaces the active queue of the configured player with that
+station and starts playback. When an external source such as AirPlay is active,
+the player's own available MA queue is used instead. The menu closes after MA accepts the command;
+the existing MQTT music integration continues to supply playback metadata.
+Requests run in background workers; late results after leaving Radio are ignored.

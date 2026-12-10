@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import getpass
 import platform
 import subprocess
 import sys
@@ -37,6 +38,7 @@ WEATHER_BUTTON_REQUIREMENTS: dict[str, list[str]] = {
 }
 
 MUSIC_ACTION_SPECS: dict[str, dict] = {
+    "music_radio": {"kind": "media", "op": "radio"},
     "music_play_pause": {"kind": "media", "op": "play_pause"},
     "music_volume_up": {"kind": "media", "op": "volume", "arg": "up"},
     "music_volume_down": {"kind": "media", "op": "volume", "arg": "down"},
@@ -228,6 +230,7 @@ def _music_menu_item() -> dict:
         "setting_requirements": ["enable_mqtt", "enable_music"],
         "screen": [
             {"id": "music_back", "text": "Terug", "image": "back.png", "action": "back", "order": 10},
+            {"id": "music_radio", "text": "Radio", "image": "music.png", "action": "music_radio", "action_spec": {"kind": "media", "op": "radio"}, "order": 15},
             {"id": "music_volume_up", "text": "Harder", "image": "volume-up.png", "action": "music_volume_up", "action_spec": {"kind": "media", "op": "volume", "arg": "up"}, "order": 20},
             {"id": "music_play_pause", "text": "[music_action] muziek", "image": "play.png", "action": "music_play_pause", "action_spec": {"kind": "media", "op": "play_pause"}, "state_spec": {"type": "music_state", "state": "playing", "action_text": "[music_action]", "on_text": "Pauzeer", "off_text": "Speel"}, "order": 30},
             {"id": "music_volume_down", "text": "Zachter", "image": "volume-down.png", "action": "music_volume_down", "action_spec": {"kind": "media", "op": "volume", "arg": "down"}, "order": 40},
@@ -379,6 +382,17 @@ def configure_music(settings: dict, topics: dict) -> None:
         "Show album title in music overlays",
         bool(settings.get("media_show_album", True)),
     )
+    if _prompt_bool("Configure Music Assistant radio", bool(settings.get("music_assistant_api_base_url", ""))):
+        settings["music_assistant_api_base_url"] = _prompt(
+            "Music Assistant server URL (e.g. http://192.168.1.10:8095)",
+            str(settings.get("music_assistant_api_base_url", "")),
+        )
+        token = getpass.getpass("Music Assistant access token (leave empty to keep current): ").strip()
+        if token:
+            settings["music_assistant_api_token"] = token
+        settings["music_assistant_player_id"] = _prompt(
+            "Music Assistant player ID", str(settings.get("music_assistant_player_id", "")),
+        )
     _apply_feature_menu_defaults(settings, ask_overwrite=True)
     print("[configuration] Music integration updated.")
 

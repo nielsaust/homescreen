@@ -23,7 +23,19 @@ def _load_raw() -> dict:
 
 
 def load_menu_config() -> dict:
-    return _load_raw()
+    config = _load_raw()
+    # Existing installations keep their personal menu; add the new built-in item
+    # in memory so upgrading does not require replacing local menu.json.
+    for entry in _flatten_entries(config.get("menu_schema", [])):
+        if entry.get("id") == "music":
+            children = entry.setdefault("screen", [])
+            if not any(child.get("id") == "music_radio" for child in children):
+                children.insert(1, {
+                    "id": "music_radio", "text": "Radio", "image": "music.png",
+                    "action": "music_radio",
+                    "action_spec": {"kind": "media", "op": "radio"},
+                })
+    return config
 
 
 def save_local_menu_config(data: dict) -> None:
