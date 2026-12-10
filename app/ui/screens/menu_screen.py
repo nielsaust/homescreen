@@ -26,7 +26,7 @@ from app.ui.menu_config_loader import (
     save_local_menu_config,
 )
 from app.ui.menu_state_resolver import MenuStateResolver
-from app.controllers.radio_menu_controller import RadioMenuController
+from app.controllers.music_library_menu_controller import MusicLibraryMenuController
 from app.observability.domain_logger import log_event
 
 class MenuScreen:
@@ -79,7 +79,7 @@ class MenuScreen:
         self.current_button_path = []
         self.current_buttons_ref = self.buttons
         self._menu_refresh_after_id = None
-        self.radio = RadioMenuController(self)
+        self.music_library = MusicLibraryMenuController(self)
 
         self._create_buttons_recursive(self.buttons)
         self._build_button_index()
@@ -141,7 +141,7 @@ class MenuScreen:
 
     def show(self):
         self.remove_current_menu()
-        self.radio.close()
+        self.music_library.close()
         self.in_subpage = False
         self.current_button_path = []
         self.current_buttons_ref = self.buttons
@@ -150,8 +150,8 @@ class MenuScreen:
         return True
 
     def back(self):
-        if self.radio.parent is not None:
-            self.radio.back()
+        if self.music_library.parent is not None:
+            self.music_library.back()
             return
         self.in_subpage = False
         self.current_button_path = []
@@ -722,7 +722,7 @@ class MenuScreen:
                     )
 
     def _can_use_edit_mode(self):
-        if self.radio.parent is not None:
+        if self.music_library.parent is not None:
             return False
         env = str(getattr(self.main_app.settings, "app_environment", "production") or "production").strip().lower()
         return env not in {"production", "prod"}
@@ -1191,7 +1191,7 @@ class MenuScreen:
         self.current_button_path = []
         self.current_buttons_ref = self.buttons
         self.remove_current_menu()
-        self.radio.close()
+        self.music_library.close()
         if self.page_indicator_label is not None:
             try:
                 self.page_indicator_label.destroy()

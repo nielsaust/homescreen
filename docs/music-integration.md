@@ -103,3 +103,15 @@ station and starts playback. When an external source such as AirPlay is active,
 the player's own available MA queue is used instead. The menu closes after MA accepts the command;
 the existing MQTT music integration continues to supply playback metadata.
 Requests run in background workers; late results after leaving Radio are ignored.
+
+## Favorite playlists via Music Assistant
+
+**Muziek → Favoriete playlists** lists playlists marked as favorites in Music
+Assistant. It uses `music/playlists/library_items` with `favorite=true`, fetching
+every API page. The same server, token and player settings as Radio apply; no
+configuration wizard rerun is needed to add the new button to an existing menu.
+
+Covers use the same 96 × 96 icon area, pagination, refresh and back navigation as
+Radio. Tapping a playlist starts it on the configured player and replaces that
+player's queue. Empty favorites and failed requests show a message. Playback
+metadata still arrives through the existing MQTT integration.

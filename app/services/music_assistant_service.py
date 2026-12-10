@@ -46,18 +46,28 @@ class MusicAssistantService:
         return data.get("result", data) if isinstance(data, dict) else data
 
     def radios(self):
-        stations = []
+        return self._library_items("radios", "Music Assistant gaf geen geldige zenderlijst terug.")
+
+    def favorite_playlists(self):
+        return self._library_items("playlists", "Music Assistant gaf geen geldige playlistlijst terug.", favorite=True)
+
+    def _library_items(self, collection, error_message, **filters):
+        items = []
         offset = 0
         while True:
-            batch = self.command("music/radios/library_items", limit=100, offset=offset, order_by="name")
+            batch = self.command(f"music/{collection}/library_items", limit=100, offset=offset,
+                                 order_by="name", **filters)
             if not isinstance(batch, list):
-                raise MusicAssistantError("Music Assistant gaf geen geldige zenderlijst terug.")
-            stations.extend(item for item in batch if isinstance(item, dict) and item.get("uri"))
+                raise MusicAssistantError(error_message)
+            items.extend(item for item in batch if isinstance(item, dict) and item.get("uri"))
             if len(batch) < 100:
-                return stations
+                return items
             offset += len(batch)
 
     def play_radio(self, uri):
+        self.play_media(uri)
+
+    def play_media(self, uri):
         if not self.player_id:
             raise MusicAssistantError("Stel de Music Assistant-speler in.")
         queue = self.command("player_queues/get_active_queue", player_id=self.player_id)

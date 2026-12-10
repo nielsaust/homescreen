@@ -38,6 +38,26 @@ Startup-triggered actions are configured separately in `local_config/startup_act
 - Menu items support optional integer `order`.
 - Runtime rendering sorts by `order` (lower first).
 - Items without `order` keep stable fallback ordering after ordered entries.
+- `make configuration` preserves existing `order` values, including their absence,
+  and hidden flags when updating feature menu defaults. Configuring Music only
+  updates Music; configuring Weather only updates Weather.
+- Before changing `local_config/menu.json`, the configuration wizard saves its
+  previous contents as `local_config/menu.<timestamp>.json.backup`.
+
+Older configuration wizard versions replaced the Music tile's personal `order`
+with `400` (and Weather with `500`) when overwriting defaults. That moved tiles
+even though their position in the JSON array did not change. The fix prevents
+future resets; a value already overwritten must be restored from an earlier
+menu backup or set manually.
+
+To set the order directly on a production device, edit the top-level entries in
+`local_config/menu.json`, assign increasing values such as `10`, `20`, `30` in
+your desired order, then restart Homescreen. Smaller values appear first.
+Changing only the array order will not override existing `order` values.
+The on-screen editor described below also writes these values, but requires
+`app_environment` to be set to a non-production value (for example `development`)
+and `show_menu_page_number=true`. Hold the page number for about 1.2 seconds,
+select a tile, move it with `<`/`>`, and tap **Save**.
 
 ## Dev-Only Menu Items
 

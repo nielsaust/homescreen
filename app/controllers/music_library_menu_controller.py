@@ -12,7 +12,7 @@ from app.ui.menu_button import MenuButton
 logger = logging.getLogger(__name__)
 
 
-class RadioMenuController:
+class MusicLibraryMenuController:
     """Loads MA data in workers; only the Tk polling callback touches widgets."""
 
     def __init__(self, menu):
@@ -26,7 +26,9 @@ class RadioMenuController:
     def feedback(self, text):
         self.menu.main_app.display_controller.place_action_label(text=text)
 
-    def open(self):
+    def open(self, collection="radio"):
+        if collection not in {"radio", "playlists"}:
+            raise ValueError(f"Unsupported music collection: {collection}")
         service = MusicAssistantService(self.menu.main_app.settings)
         try:
             service.validate()
@@ -34,6 +36,9 @@ class RadioMenuController:
             self.feedback(str(exc))
             return
         self.close()
+        self.collection = collection
+        self.item_name = "Playlist" if collection == "playlists" else "Radio"
+        self.menu_id = "music_playlists" if collection == "playlists" else "music_radio"
         self.service = service
         self.parent = (self.menu.current_buttons_ref, self.menu.current_menu_page,
                        list(self.menu.current_button_path), self.menu.in_subpage)
@@ -41,40 +46,42 @@ class RadioMenuController:
         self.generation += 1
         generation = self.generation
         self.menu.remove_current_menu()
-        self.entries = [self.entry("radio_back", "Terug", "back.png", self.back),
-                        self.entry("radio_refresh", "Vernieuwen", "music.png", self.refresh)]
+        self.entries = [self.entry(f"{self.collection}_back", "Terug", "back.png", self.back),
+                        self.entry(f"{self.collection}_refresh", "Vernieuwen", "music.png", self.refresh)]
         self.menu.create_buttons(self.entries)
         self.menu.in_subpage = True
-        self.menu.current_button_path = self.menu.current_button_path + ["music_radio"]
+        self.menu.current_button_path = self.menu.current_button_path + [self.menu_id]
         self.menu.make_menu_buttons(buttons=self.entries)
-        self.feedback("Radiostations laden…")
+        self.feedback("Favoriete playlists laden…" if collection == "playlists" else "Radiostations laden…")
         self.icon_size = self.entries[1]["button"].label.image.width(), self.entries[1]["button"].label.image.height()
         self.poll_job = self.menu.frame.after(50, self.poll)
-        threading.Thread(target=self.load, args=(generation, self.messages, service), daemon=True).start()
+        fetch_items = service.favorite_playlists if collection == "playlists" else service.radios
+        threading.Thread(target=self.load, args=(generation, self.messages, service, fetch_items), daemon=True).start()
 
     @staticmethod
     def entry(identifier, text, image, callback):
-        return {"button": MenuButton(identifier, text, image, "radio_dynamic"),
+        return {"button": MenuButton(identifier, text, image, "music_library_dynamic"),
                 "screen": [], "callback": callback}
 
     def refresh(self):
+        collection = self.collection
         self.back()
-        self.open()
+        self.open(collection)
 
-    def load(self, generation, messages, service):
+    def load(self, generation, messages, service, fetch_items):
         try:
-            stations = service.radios()
-            messages.put((generation, "stations", stations))
-            for index, station in enumerate(stations):
+            items = fetch_items()
+            messages.put((generation, "items", items))
+            for index, item in enumerate(items):
                 if generation != self.generation:
                     return
                 try:
-                    image = service.thumbnail(station, self.icon_size)
+                    image = service.thumbnail(item, self.icon_size)
                     if image is not None:
                         messages.put((generation, "image", (index, image)))
                 except Exception:
-                    # A broken logo must not prevent browsing or playing the station.
-                    logger.debug("Radio thumbnail unavailable for item %s", index)
+                    # A broken cover must not prevent browsing or playback.
+                    logger.debug("Music thumbnail unavailable for item %s", index)
         except MusicAssistantError as exc:
             messages.put((generation, "error", str(exc)))
 
@@ -87,8 +94,8 @@ class RadioMenuController:
                 break
             if generation != self.generation:
                 continue
-            if kind == "stations":
-                self.apply_stations(value)
+            if kind == "items":
+                self.apply_items(value)
             elif kind == "image":
                 index, image = value
                 label = self.entries[index + 2]["button"].label
@@ -103,28 +110,30 @@ class RadioMenuController:
                 return
         self.poll_job = self.menu.frame.after(50, self.poll)
 
-    def apply_stations(self, stations):
-        new_entries = [self.entry(f"radio_station_{index}", station.get("name") or "Radio", "music.png",
-                                  lambda station=station: self.play(station))
-                       for index, station in enumerate(stations)]
+    def apply_items(self, items):
+        new_entries = [self.entry(f"{self.collection}_item_{index}", item.get("name") or self.item_name, "music.png",
+                                  lambda item=item: self.play(item))
+                       for index, item in enumerate(items)]
         self.menu.create_buttons(new_entries)
         self.menu.remove_current_menu()
         self.entries.extend(new_entries)
         self.menu.make_menu_buttons(buttons=self.entries)
-        if not stations:
-            self.feedback("Geen radiostations in de Music Assistant-bibliotheek.")
+        if not items:
+            self.feedback("Geen favoriete playlists in de Music Assistant-bibliotheek."
+                          if self.collection == "playlists" else "Geen radiostations in de Music Assistant-bibliotheek.")
 
-    def play(self, station):
+    def play(self, item):
         if self.playing_request:
             return
         self.playing_request = True
-        self.feedback(f"Starten: {station.get('name') or 'Radio'}…")
+        name = item.get("name") or self.item_name
+        self.feedback(f"Starten: {name}…")
         generation, messages, service = self.generation, self.messages, self.service
 
         def worker():
             try:
-                service.play_radio(station["uri"])
-                messages.put((generation, "played", station.get("name") or "Radio"))
+                service.play_media(item["uri"])
+                messages.put((generation, "played", name))
             except MusicAssistantError as exc:
                 messages.put((generation, "error", str(exc)))
 

@@ -5,9 +5,12 @@ from __future__ import annotations
 
 import json
 import getpass
+import copy
 import platform
+import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,6 +42,7 @@ WEATHER_BUTTON_REQUIREMENTS: dict[str, list[str]] = {
 
 MUSIC_ACTION_SPECS: dict[str, dict] = {
     "music_radio": {"kind": "media", "op": "radio"},
+    "music_playlists": {"kind": "media", "op": "playlists"},
     "music_play_pause": {"kind": "media", "op": "play_pause"},
     "music_volume_up": {"kind": "media", "op": "volume", "arg": "up"},
     "music_volume_down": {"kind": "media", "op": "volume", "arg": "down"},
@@ -149,6 +153,10 @@ def _load_menu_config() -> dict:
 
 def _save_menu_config(data: dict) -> None:
     MENU_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if MENU_PATH.exists():
+        backup = MENU_PATH.with_name(f"menu.{time.time_ns()}.json.backup")
+        shutil.copy2(MENU_PATH, backup)
+        print(f"[configuration] Previous menu saved to {backup.name}")
     MENU_PATH.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
@@ -231,6 +239,7 @@ def _music_menu_item() -> dict:
         "screen": [
             {"id": "music_back", "text": "Terug", "image": "back.png", "action": "back", "order": 10},
             {"id": "music_radio", "text": "Radio", "image": "music.png", "action": "music_radio", "action_spec": {"kind": "media", "op": "radio"}, "order": 15},
+            {"id": "music_playlists", "text": "Favoriete playlists", "image": "music.png", "action": "music_playlists", "action_spec": {"kind": "media", "op": "playlists"}, "order": 16},
             {"id": "music_volume_up", "text": "Harder", "image": "volume-up.png", "action": "music_volume_up", "action_spec": {"kind": "media", "op": "volume", "arg": "up"}, "order": 20},
             {"id": "music_play_pause", "text": "[music_action] muziek", "image": "play.png", "action": "music_play_pause", "action_spec": {"kind": "media", "op": "play_pause"}, "state_spec": {"type": "music_state", "state": "playing", "action_text": "[music_action]", "on_text": "Pauzeer", "off_text": "Speel"}, "order": 30},
             {"id": "music_volume_down", "text": "Zachter", "image": "volume-down.png", "action": "music_volume_down", "action_spec": {"kind": "media", "op": "volume", "arg": "down"}, "order": 40},
@@ -265,36 +274,57 @@ def _upsert_menu_item(menu_schema: list[dict], item: dict, ask_overwrite: bool) 
     if existing is None:
         menu_schema.append(item)
         return True
-    if existing == item:
+    replacement = copy.deepcopy(item)
+    _preserve_menu_layout(existing, replacement)
+    if existing == replacement:
         return False
     if ask_overwrite and not _prompt_bool(
-        f"Menu item '{item.get('id')}' already exists. Overwrite with default item?",
+        f"Menu item '{item.get('id')}' already exists. Update defaults (keep order and visibility)?",
         False,
     ):
         return False
     existing.clear()
-    existing.update(item)
+    existing.update(replacement)
     return True
 
 
-def _apply_feature_menu_defaults(settings: dict, ask_overwrite: bool) -> None:
+def _preserve_menu_layout(existing: dict, replacement: dict) -> None:
+    # An absent order is intentional too: runtime then uses the JSON position.
+    # Replacing it with a feature default (music=400) moves a personalized tile.
+    for key in ("order", "hidden"):
+        if key in existing:
+            replacement[key] = existing[key]
+        else:
+            replacement.pop(key, None)
+    old_children = {child.get("id"): child for child in existing.get("screen", [])}
+    for child in replacement.get("screen", []):
+        previous = old_children.get(child.get("id"))
+        if previous is not None:
+            _preserve_menu_layout(previous, child)
+    # Array order remains significant for equal or absent order values.
+    positions = {identifier: index for index, identifier in enumerate(old_children)}
+    if replacement.get("screen"):
+        replacement["screen"].sort(key=lambda child: positions.get(child.get("id"), len(positions)))
+
+
+def _apply_feature_menu_defaults(settings: dict, ask_overwrite: bool, feature: str | None = None) -> None:
     config = _load_menu_config()
     before_config = json.dumps(config, sort_keys=True, ensure_ascii=False)
     menu_schema = config.setdefault("menu_schema", [])
     changed = False
-    if bool(settings.get("enable_music", False)):
+    if feature in (None, "music") and bool(settings.get("enable_music", False)):
         _ensure_music_menu_contracts(config)
         changed = _upsert_menu_item(menu_schema, _music_menu_item(), ask_overwrite) or changed
-    else:
+    elif feature in (None, "music"):
         before = len(menu_schema)
         _remove_top_level_item(menu_schema, "music")
         _remove_music_menu_contracts(config)
         changed = len(menu_schema) != before or changed
 
-    if bool(settings.get("enable_weather", False)):
+    if feature in (None, "weather") and bool(settings.get("enable_weather", False)):
         _ensure_weather_menu_contracts(config)
         changed = _upsert_menu_item(menu_schema, _weather_menu_item(), ask_overwrite) or changed
-    else:
+    elif feature in (None, "weather"):
         before = len(menu_schema)
         _remove_top_level_item(menu_schema, "weather_options")
         _remove_weather_menu_contracts(config)
@@ -393,7 +423,7 @@ def configure_music(settings: dict, topics: dict) -> None:
         settings["music_assistant_player_id"] = _prompt(
             "Music Assistant player ID", str(settings.get("music_assistant_player_id", "")),
         )
-    _apply_feature_menu_defaults(settings, ask_overwrite=True)
+    _apply_feature_menu_defaults(settings, ask_overwrite=True, feature="music")
     print("[configuration] Music integration updated.")
 
 
@@ -425,7 +455,7 @@ def configure_weather(settings: dict) -> None:
 
     if not settings["enable_weather"]:
         print("[configuration] Weather integration disabled (idle mode will use time/off as configured).")
-        _apply_feature_menu_defaults(settings, ask_overwrite=True)
+        _apply_feature_menu_defaults(settings, ask_overwrite=True, feature="weather")
         return
     print("OpenWeather setup: https://openweathermap.org/")
     settings["weather_api_key"] = _prompt("OpenWeather API key", str(settings.get("weather_api_key", "")))
@@ -442,7 +472,7 @@ def configure_weather(settings: dict) -> None:
         "Date format for weather clock (strftime, e.g. %-d %b or %a %-d %b)",
         str(settings.get("date_format", "%-d %b")),
     )
-    _apply_feature_menu_defaults(settings, ask_overwrite=True)
+    _apply_feature_menu_defaults(settings, ask_overwrite=True, feature="weather")
     print("[configuration] Weather integration updated.")
 
 

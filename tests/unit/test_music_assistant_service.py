@@ -45,6 +45,21 @@ class TestMusicAssistantService(unittest.TestCase):
         self.assertEqual(len(self.service.radios()), 101)
         self.assertEqual(self.service.command.call_args.kwargs["offset"], 100)
 
+    def test_favorite_playlists_keep_filter_on_every_page(self):
+        first = [{"uri": f"library://playlist/{n}", "favorite": True} for n in range(100)]
+        self.service.command = Mock(side_effect=[first, [{"uri": "library://playlist/100"}]])
+        self.assertEqual(len(self.service.favorite_playlists()), 101)
+        for call in self.service.command.call_args_list:
+            self.assertEqual(call.args[0], "music/playlists/library_items")
+            self.assertIs(call.kwargs["favorite"], True)
+        self.assertEqual(self.service.command.call_args.kwargs["offset"], 100)
+
+    def test_playlist_uses_shared_playback_and_group_queue(self):
+        self.service.command = Mock(side_effect=[{"queue_id": "group-leader"}, None])
+        self.service.play_media("library://playlist/17")
+        self.service.command.assert_called_with("player_queues/play_media", queue_id="group-leader",
+                                                media="library://playlist/17", option="replace")
+
     def test_play_resolves_group_queue_and_replaces_it(self):
         self.service.command = Mock(side_effect=[{"queue_id": "group-leader"}, None])
         self.service.play_radio("library://radio/2")
@@ -97,5 +112,6 @@ class TestMusicAssistantService(unittest.TestCase):
         load.return_value = {"menu_schema": [music]}
         self.assertEqual(load_menu_config()["menu_schema"][0]["screen"][1]["id"], "music_radio")
         load_menu_config()
-        self.assertEqual(len(music["screen"]), 2)
+        self.assertEqual(len(music["screen"]), 3)
         self.assertEqual(get_action_specs()["music_radio"], {"kind": "media", "op": "radio"})
+        self.assertEqual(get_action_specs()["music_playlists"], {"kind": "media", "op": "playlists"})

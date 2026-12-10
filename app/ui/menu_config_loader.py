@@ -29,12 +29,18 @@ def load_menu_config() -> dict:
     for entry in _flatten_entries(config.get("menu_schema", [])):
         if entry.get("id") == "music":
             children = entry.setdefault("screen", [])
-            if not any(child.get("id") == "music_radio" for child in children):
-                children.insert(1, {
-                    "id": "music_radio", "text": "Radio", "image": "music.png",
-                    "action": "music_radio",
-                    "action_spec": {"kind": "media", "op": "radio"},
-                })
+            for index, (action, text) in enumerate((("radio", "Radio"), ("playlists", "Favoriete playlists")), 1):
+                identifier = f"music_{action}"
+                if not any(child.get("id") == identifier for child in children):
+                    button = {
+                        "id": identifier, "text": text, "image": "music.png",
+                        "action": identifier,
+                        "action_spec": {"kind": "media", "op": action},
+                    }
+                    previous_order = children[index - 1].get("order") if len(children) >= index else None
+                    if isinstance(previous_order, int):
+                        button["order"] = previous_order + 1
+                    children.insert(index, button)
     return config
 
 
