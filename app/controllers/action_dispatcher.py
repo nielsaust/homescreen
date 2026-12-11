@@ -119,7 +119,7 @@ class ActionDispatcher:
             return
         if kind == "media":
             op = spec.get("op")
-            if op in {"radio", "playlists"}:
+            if op in {"radio", "playlists", "albums", "artists"}:
                 menu = self.main_app.display_controller.screen_objects.get("menu")
                 if menu is not None:
                     menu.music_library.open(op)

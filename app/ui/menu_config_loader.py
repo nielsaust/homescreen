@@ -11,7 +11,7 @@ EXAMPLE_MENU_PATH = ROOT / "local_config" / "menu.json.example"
 
 def playlist_shuffle_menu_item() -> dict:
     return {
-        "id": "music_playlist_shuffle", "text": "Shuffle afspeellijsten",
+        "id": "music_playlist_shuffle", "text": "Shuffle",
         "image": "shuffle.png", "action": "music_playlist_shuffle",
         "action_spec": {"kind": "setting_toggle", "attr": "music_assistant_playlist_shuffle"},
         "state_spec": {
@@ -42,7 +42,8 @@ def load_menu_config() -> dict:
     for entry in _flatten_entries(config.get("menu_schema", [])):
         if entry.get("id") == "music":
             children = entry.setdefault("screen", [])
-            for index, (action, text) in enumerate((("radio", "Radio"), ("playlists", "Favoriete playlists")), 1):
+            for index, (action, text) in enumerate((("radio", "Radio"), ("playlists", "Playlist"),
+                                                   ("albums", "Albums"), ("artists", "Artisten")), 1):
                 identifier = f"music_{action}"
                 if not any(child.get("id") == identifier for child in children):
                     button = {
@@ -60,6 +61,9 @@ def load_menu_config() -> dict:
                 if isinstance(previous_order, int):
                     toggle["order"] = previous_order + 1
                 children.insert(3, toggle)
+            for child in children:
+                if child.get("id") == "music_playlist_shuffle":
+                    child["text"] = "Shuffle"
     return config
 
 

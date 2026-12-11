@@ -88,6 +88,11 @@ class MenuScreen:
     def create_buttons(self, buttons):
         font = tkFont.Font(family="Helvetica", size=self.main_app.settings.menu_item_font_size, weight="bold")
         for button in buttons:
+            if button.get("artwork_kind"):
+                from app.ui.widgets.artwork_tile import ArtworkTile
+                model = button["button"]
+                model.label = ArtworkTile(self.frame, model.text, button["artwork_kind"], self.main_app.settings)
+                continue
             button = button.get("button")
             button_name = button.text
             image_path = os.fspath(IMAGES_DIR / "buttons" / button.image)
@@ -175,9 +180,9 @@ class MenuScreen:
         button_width = self.main_app.settings.menu_button_width
         button_height = self.main_app.settings.menu_button_height
 
-        for i in range(self.num_active_buttons):
-            self.frame.grid_rowconfigure(i // 3, weight=1, minsize=button_height)
-            self.frame.grid_columnconfigure(i % 3, weight=1, minsize=button_width)
+        for i in range(2):
+            self.frame.grid_rowconfigure(i, weight=1, minsize=button_height)
+            self.frame.grid_columnconfigure(i, weight=1, minsize=button_width)
 
         for i, button in enumerate(self.active_buttons):
             button = button.get("button")

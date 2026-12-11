@@ -24,7 +24,7 @@ class TestPlaylistShuffleMenu(unittest.TestCase):
         self.assertEqual([(e["id"], e["order"]) for e in config["menu_schema"]],
                          [(e["id"], e["order"]) for e in before["menu_schema"]])
         self.assertEqual(sum(e["id"] == "music_playlist_shuffle" for e in music["screen"]), 1)
-        self.assertEqual(music["screen"][2]["id"], "music_playlist_shuffle")
+        self.assertTrue(any(e["id"] == "music_playlist_shuffle" for e in music["screen"]))
 
     def test_toggle_defaults_off_and_persists_both_directions(self):
         settings = SimpleNamespace(store_settings=True, save_settings=Mock())

@@ -105,6 +105,19 @@ class TestMusicAssistantService(unittest.TestCase):
         self.assertEqual(self.service.command.call_count, 2)
 
     @patch("app.services.music_assistant_service.requests.get")
+    def test_tile_artwork_keeps_original_edges_before_ui_scaling(self, get):
+        source = Image.new("RGB", (256, 256), "red")
+        source.paste("blue", (0, 0, 16, 256))
+        data = BytesIO()
+        source.save(data, "PNG")
+        get.return_value.content = data.getvalue()
+        image = self.service.thumbnail({"metadata": {"images": [
+            {"type": "thumb", "proxy_id": "abc"},
+        ]}}, (360, 300), cover=True)
+        self.assertEqual(image.size, (256, 256))
+        self.assertEqual(image.getpixel((0, 128)), (0, 0, 255, 255))
+
+    @patch("app.services.music_assistant_service.requests.get")
     def test_logo_is_padded_to_menu_icon_dimensions(self, get):
         data = BytesIO()
         Image.new("RGB", (200, 100), "red").save(data, "PNG")
@@ -124,6 +137,6 @@ class TestMusicAssistantService(unittest.TestCase):
         load.return_value = {"menu_schema": [music]}
         self.assertEqual(load_menu_config()["menu_schema"][0]["screen"][1]["id"], "music_radio")
         load_menu_config()
-        self.assertEqual(len(music["screen"]), 4)
+        self.assertEqual(len(music["screen"]), 6)
         self.assertEqual(get_action_specs()["music_radio"], {"kind": "media", "op": "radio"})
         self.assertEqual(get_action_specs()["music_playlists"], {"kind": "media", "op": "playlists"})

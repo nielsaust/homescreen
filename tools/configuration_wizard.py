@@ -236,8 +236,10 @@ def _music_menu_item() -> dict:
         "screen": [
             {"id": "music_back", "text": "Terug", "image": "back.png", "action": "back", "order": 10},
             {"id": "music_radio", "text": "Radio", "image": "music.png", "action": "music_radio", "action_spec": {"kind": "media", "op": "radio"}, "order": 15},
-            {"id": "music_playlists", "text": "Favoriete playlists", "image": "music.png", "action": "music_playlists", "action_spec": {"kind": "media", "op": "playlists"}, "order": 16},
+            {"id": "music_playlists", "text": "Playlist", "image": "music.png", "action": "music_playlists", "action_spec": {"kind": "media", "op": "playlists"}, "order": 16},
             {**playlist_shuffle_menu_item(), "order": 17},
+            {"id": "music_albums", "text": "Albums", "image": "music.png", "action": "music_albums", "action_spec": {"kind": "media", "op": "albums"}, "order": 18},
+            {"id": "music_artists", "text": "Artisten", "image": "music.png", "action": "music_artists", "action_spec": {"kind": "media", "op": "artists"}, "order": 19},
             {"id": "music_volume_up", "text": "Harder", "image": "volume-up.png", "action": "music_volume_up", "action_spec": {"kind": "media", "op": "volume", "arg": "up"}, "order": 20},
             {"id": "music_play_pause", "text": "[music_action] muziek", "image": "play.png", "action": "music_play_pause", "action_spec": {"kind": "media", "op": "play_pause"}, "state_spec": {"type": "music_state", "state": "playing", "action_text": "[music_action]", "on_text": "Pauzeer", "off_text": "Speel"}, "order": 30},
             {"id": "music_volume_down", "text": "Zachter", "image": "volume-down.png", "action": "music_volume_down", "action_spec": {"kind": "media", "op": "volume", "arg": "down"}, "order": 40},

@@ -56,6 +56,19 @@ class MusicAssistantService:
     def favorite_playlists(self):
         return self._library_items("playlists", "Music Assistant gaf geen geldige playlistlijst terug.", favorite=True)
 
+    def favorite_albums(self):
+        return self._library_items("albums", "Music Assistant gaf geen geldige albumlijst terug.", favorite=True)
+
+    def favorite_artists(self):
+        return self._library_items("artists", "Music Assistant gaf geen geldige artiestenlijst terug.", favorite=True)
+
+    def artist_albums(self, artist):
+        items = self.command("music/artists/artist_albums", item_id=str(artist["item_id"]),
+                             provider_instance_id_or_domain=artist["provider"], in_library_only=False)
+        if not isinstance(items, list):
+            raise MusicAssistantError("Music Assistant gaf geen geldige albumlijst terug.")
+        return [item for item in items if isinstance(item, dict) and item.get("uri")]
+
     def _library_items(self, collection, error_message, **filters):
         items = []
         offset = 0
@@ -90,7 +103,7 @@ class MusicAssistantService:
         options = {} if shuffle is None else {"shuffle": bool(shuffle)}
         self.command("player_queues/play_media", queue_id=queue_id, media=uri, option="replace", **options)
 
-    def thumbnail(self, station, size):
+    def thumbnail(self, station, size, cover=False):
         images = (station.get("metadata") or {}).get("images") or []
         image = next((item for item in images if item.get("type") == "thumb"), None)
         if not image:
@@ -104,6 +117,12 @@ class MusicAssistantService:
                                 timeout=(5, 10), verify=self.verify_ssl)
         response.raise_for_status()
         with Image.open(BytesIO(response.content)) as source:
+            if cover:
+                # Preserve all original edges and the aspect ratio. The tile
+                # decides how to pad its current on-screen dimensions.
+                image = source.convert("RGBA")
+                image.thumbnail((max(size), max(size)), Image.Resampling.LANCZOS)
+                return image
             # Keep station logos intact and use exactly the existing menu icon size.
             return ImageOps.pad(source.convert("RGBA"), size, method=Image.Resampling.LANCZOS,
                                 color=(0, 0, 0, 0))

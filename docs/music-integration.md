@@ -106,7 +106,7 @@ Requests run in background workers; late results after leaving Radio are ignored
 
 ## Favorite playlists via Music Assistant
 
-**Muziek → Favoriete playlists** lists playlists marked as favorites in Music
+**Muziek → Playlists** lists playlists marked as favorites in Music
 Assistant. It uses `music/playlists/library_items` with `favorite=true`, fetching
 every API page. The same server, token and player settings as Radio apply; no
 configuration wizard rerun is needed to add the new button to an existing menu.
@@ -116,7 +116,7 @@ Radio. Tapping a playlist starts it on the configured player and replaces that
 player's queue. Empty favorites and failed requests show a status icon. Playback
 metadata still arrives through the existing MQTT integration.
 
-The root Music menu includes **Shuffle afspeellijsten: Aan/Uit**. The default is
+The root Music menu includes **Shuffle**. The default is
 off (`music_assistant_playlist_shuffle=false`). The setting is saved using the
 normal `store_settings` policy and applies the next time a favorite playlist is
 started from Homescreen. The chosen value is sent explicitly as `shuffle` in
@@ -124,6 +124,28 @@ the `player_queues/play_media` request, including `false` for playback in playli
 order. It does not change a currently playing playlist or radio playback.
 Existing menus receive the toggle automatically after restarting Homescreen;
 no configuration wizard rerun is needed.
+
+## Favorite albums and artists
+
+**Muziek → Albums** lists favorite albums. Tapping an album starts it on the
+configured player. **Muziek → Artisten** lists favorite artists; tapping an artist
+opens its available albums (including albums not marked as favorites) and a
+**Speel alles** button. That button queues all the displayed artist albums through
+Music Assistant. Back returns to the previous artist page, then to Music. Refresh
+reloads the currently opened list, with the same artwork and loading feedback.
+
+**Shuffle** applies to playlists, albums and an artist's **Speel alles** action.
+The existing `music_assistant_playlist_shuffle` setting is retained so saved
+preferences carry over. It is applied when starting playback and does not
+change radio playback. New menu buttons appear automatically after a restart.
+
+Radio, album, playlist and artist items use artwork with a dark fade at the
+bottom, a white title (maximum two lines) and a type label underneath. Artwork
+is fitted proportionally with all original edges intact; mismatched aspect
+ratios have dark padding. Long titles end in an ellipsis.
+Missing artwork uses a music placeholder. The whole tile remains one touch
+surface for taps and swipes. Back/Refresh/Play all controls use
+the existing menu button style.
 
 Radio/playlist loading and startup use a held hourglass in the central feedback
 slot. It disappears after the list loads and changes to Play once a playback
