@@ -15,6 +15,7 @@ from pathlib import Path
 import requests
 
 from app.observability.domain_logger import log_event
+from app.version import APP_VERSION
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +77,7 @@ class StatusCheckScreen:
             return ""
 
     def _resolve_build_metadata_text(self) -> tuple[str, str]:
-        version = str(getattr(self.main_app.settings, "version", "dev") or "dev")
+        version = APP_VERSION
         repo_root = Path(__file__).resolve().parents[3]
 
         pull_date_text = ""

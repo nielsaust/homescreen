@@ -5,6 +5,7 @@ import logging
 from queue import Queue
 import time
 import sys
+from app.version import APP_VERSION
 
 from app.controllers.deferred_mqtt_controller import DeferredMqttController
 from app.observability import logger as log_setup
@@ -54,7 +55,7 @@ class MainApp:
                 "system_platform": self.system_info["system_platform"],
                 "is_desktop": self.system_info["is_desktop"],
                 "startup_queue_size": 0,
-                "version": getattr(self.settings, "version", None),
+                "version": APP_VERSION,
             },
         )
 

@@ -1,5 +1,11 @@
 # Settings Workflow
 
+The application version is maintained separately in the tracked root `VERSION`
+file (currently `2026.12`). Edit that file to choose a release, then commit it
+alongside the code. Startup events, the status screen and Sentry all use this
+value. An old `version` key in local settings is ignored and is omitted when
+settings are saved.
+
 Use this workflow to keep `local_config/settings.json` and `settings.json.example` aligned without leaking secrets.
 
 Note: MQTT topics and camera credentials/URLs are stored in:

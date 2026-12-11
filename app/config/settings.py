@@ -7,6 +7,7 @@ logger = logging.getLogger(__name__)
 class Settings:
     NON_PERSISTED_RUNTIME_KEYS = {
         "mqtt_runtime_connected",
+        "version",
     }
 
     def __init__(self, json_file):
@@ -22,6 +23,8 @@ class Settings:
                 data = json.load(file)
                 # Dynamically set attributes from the JSON keys
                 for key, value in data.items():
+                    if key == "version":
+                        continue  # The tracked VERSION file owns the release.
                     #logger.debug(f"Loading variable '{key}' = {value}")
                     setattr(self, key, value)
         except FileNotFoundError:

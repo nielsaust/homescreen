@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from typing import Any
+from app.version import APP_VERSION
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +86,7 @@ def init_sentry(settings: Any) -> bool:
         return False
 
     environment = str(getattr(settings, "sentry_environment", "development"))
-    release = str(getattr(settings, "version", "dev"))
+    release = APP_VERSION
     traces_sample_rate = float(getattr(settings, "sentry_traces_sample_rate", 0.0))
     send_default_pii = bool(getattr(settings, "sentry_send_default_pii", False))
 
