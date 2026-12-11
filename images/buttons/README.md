@@ -25,3 +25,6 @@ Central feedback icons use white versions from the same set (96 × 96 PNG):
 - `info-white.png`: [Info](https://img.icons8.com/forma-regular-filled/96/FFFFFF/info.png)
 
 The mapping from action/status to image is in `app/ui/feedback_icons.py`.
+
+The playlist shuffle toggle uses [Shuffle](https://img.icons8.com/forma-regular-filled/96/000000/shuffle.png)
+from the same set, saved as `shuffle.png` (96 × 96 PNG).

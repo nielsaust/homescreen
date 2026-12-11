@@ -72,7 +72,7 @@ class MusicAssistantService:
     def play_radio(self, uri):
         self.play_media(uri)
 
-    def play_media(self, uri):
+    def play_media(self, uri, shuffle=None):
         if not self.player_id:
             raise MusicAssistantError("Stel de Music Assistant-speler in.", "setup")
         queue = self.command("player_queues/get_active_queue", player_id=self.player_id)
@@ -87,7 +87,8 @@ class MusicAssistantService:
                                  and item.get("available", True)), None)
         if not queue_id:
             raise MusicAssistantError("Geen beschikbare wachtrij voor de ingestelde speler.", "unavailable")
-        self.command("player_queues/play_media", queue_id=queue_id, media=uri, option="replace")
+        options = {} if shuffle is None else {"shuffle": bool(shuffle)}
+        self.command("player_queues/play_media", queue_id=queue_id, media=uri, option="replace", **options)
 
     def thumbnail(self, station, size):
         images = (station.get("metadata") or {}).get("images") or []

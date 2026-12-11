@@ -19,6 +19,7 @@ class TestRadioMenuController(unittest.TestCase):
         self.menu = Mock(button_after_ids={}, num_active_buttons=4, current_menu_page=1)
         self.radio = MusicLibraryMenuController(self.menu)
         self.radio.messages = Queue()
+        self.menu.main_app.settings = SimpleNamespace()
 
     def test_late_results_after_close_are_ignored(self):
         old_generation = self.radio.generation
@@ -122,12 +123,32 @@ class TestRadioMenuController(unittest.TestCase):
     def test_playlist_tap_plays_playlist_uri_and_waits_for_response(self, thread):
         self.radio.service = Mock()
         self.radio.item_name = "Playlist"
+        self.radio.collection = "playlists"
         self.radio.play({"name": "Roadtrip", "uri": "library://playlist/7"})
         self.menu.main_app.display_controller.show_action_feedback.assert_called_with("busy", detail=None, timeout_ms=0)
         self.menu.exit_menu.assert_not_called()
         thread.call_args.kwargs["target"]()
-        self.radio.service.play_media.assert_called_once_with("library://playlist/7")
+        self.radio.service.play_media.assert_called_once_with("library://playlist/7", shuffle=False)
         self.assertEqual(self.radio.messages.get_nowait(), (self.radio.generation, "played", "Roadtrip"))
+
+    @patch("app.controllers.music_library_menu_controller.threading.Thread")
+    def test_playlist_shuffle_uses_value_at_tap_and_does_not_change_radio(self, thread):
+        self.radio.service = Mock()
+        self.radio.item_name = "Playlist"
+        self.radio.collection = "playlists"
+        self.menu.main_app.settings.music_assistant_playlist_shuffle = True
+        self.radio.play({"name": "Roadtrip", "uri": "library://playlist/7"})
+        # A later toggle must not change an action that has already started.
+        self.menu.main_app.settings.music_assistant_playlist_shuffle = False
+        thread.call_args.kwargs["target"]()
+        self.radio.service.play_media.assert_called_once_with("library://playlist/7", shuffle=True)
+        self.radio.playing_request = False
+        self.radio.service.reset_mock()
+        self.radio.collection = "radio"
+        self.menu.main_app.settings.music_assistant_playlist_shuffle = True
+        self.radio.play({"name": "Radio", "uri": "library://radio/1"})
+        thread.call_args.kwargs["target"]()
+        self.radio.service.play_media.assert_called_once_with("library://radio/1")
 
     def test_leaving_music_menu_dismisses_owned_busy_label(self):
         display = self.menu.main_app.display_controller

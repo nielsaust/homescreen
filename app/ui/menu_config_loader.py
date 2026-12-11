@@ -9,6 +9,18 @@ LOCAL_MENU_PATH = ROOT / "local_config" / "menu.json"
 EXAMPLE_MENU_PATH = ROOT / "local_config" / "menu.json.example"
 
 
+def playlist_shuffle_menu_item() -> dict:
+    return {
+        "id": "music_playlist_shuffle", "text": "Shuffle afspeellijsten",
+        "image": "shuffle.png", "action": "music_playlist_shuffle",
+        "action_spec": {"kind": "setting_toggle", "attr": "music_assistant_playlist_shuffle"},
+        "state_spec": {
+            "type": "setting_bool", "source": "music_assistant_playlist_shuffle", "default": False,
+            "action_text": "[shuffle]", "on_text": "Aan", "off_text": "Uit",
+        },
+    }
+
+
 def _load_raw() -> dict:
     if LOCAL_MENU_PATH.exists():
         return json.loads(LOCAL_MENU_PATH.read_text(encoding="utf-8"))
@@ -42,6 +54,12 @@ def load_menu_config() -> dict:
                     if isinstance(previous_order, int):
                         button["order"] = previous_order + 1
                     children.insert(index, button)
+            if not any(child.get("id") == "music_playlist_shuffle" for child in children):
+                toggle = playlist_shuffle_menu_item()
+                previous_order = children[2].get("order") if len(children) > 2 else None
+                if isinstance(previous_order, int):
+                    toggle["order"] = previous_order + 1
+                children.insert(3, toggle)
     return config
 
 

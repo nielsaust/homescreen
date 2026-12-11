@@ -178,10 +178,15 @@ class MusicLibraryMenuController:
         name = item.get("name") or self.item_name
         self.feedback("busy")
         generation, messages, service = self.generation, self.messages, self.service
+        playback_options = {}
+        if self.collection == "playlists":
+            playback_options["shuffle"] = bool(
+                getattr(self.menu.main_app.settings, "music_assistant_playlist_shuffle", False)
+            )
 
         def worker():
             try:
-                service.play_media(item["uri"])
+                service.play_media(item["uri"], **playback_options)
                 messages.put((generation, "played", name))
             except MusicAssistantError as exc:
                 messages.put((generation, "error", (exc.feedback_kind, str(exc))))

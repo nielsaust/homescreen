@@ -29,6 +29,7 @@
   "music_assistant_api_base_url": "",
   "music_assistant_api_token": "",
   "music_assistant_player_id": "",
+  "music_assistant_playlist_shuffle": false,
   "enable_weather": false,
   "startup_block_on_internet": false,
   "startup_wait_for_internet_seconds": 10,

@@ -23,7 +23,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.config.mqtt_topics import load_mqtt_topics, save_local_mqtt_topics
-from app.ui.menu_config_loader import normalize_idle_screen_menu
+from app.ui.menu_config_loader import normalize_idle_screen_menu, playlist_shuffle_menu_item
 
 MUSIC_BUTTON_REQUIREMENTS: dict[str, list[str]] = {
     "music": ["enable_mqtt", "enable_music"],
@@ -44,6 +44,7 @@ WEATHER_BUTTON_REQUIREMENTS: dict[str, list[str]] = {
 MUSIC_ACTION_SPECS: dict[str, dict] = {
     "music_radio": {"kind": "media", "op": "radio"},
     "music_playlists": {"kind": "media", "op": "playlists"},
+    "music_playlist_shuffle": {"kind": "setting_toggle", "attr": "music_assistant_playlist_shuffle"},
     "music_play_pause": {"kind": "media", "op": "play_pause"},
     "music_volume_up": {"kind": "media", "op": "volume", "arg": "up"},
     "music_volume_down": {"kind": "media", "op": "volume", "arg": "down"},
@@ -62,6 +63,7 @@ WEATHER_ACTION_SPECS: dict[str, dict] = {
 }
 
 MUSIC_STATE_SPECS: list[dict] = [
+    {"button_id": "music_playlist_shuffle", **playlist_shuffle_menu_item()["state_spec"]},
     {
         "button_id": "music_play_pause",
         "type": "music_state",
@@ -235,6 +237,7 @@ def _music_menu_item() -> dict:
             {"id": "music_back", "text": "Terug", "image": "back.png", "action": "back", "order": 10},
             {"id": "music_radio", "text": "Radio", "image": "music.png", "action": "music_radio", "action_spec": {"kind": "media", "op": "radio"}, "order": 15},
             {"id": "music_playlists", "text": "Favoriete playlists", "image": "music.png", "action": "music_playlists", "action_spec": {"kind": "media", "op": "playlists"}, "order": 16},
+            {**playlist_shuffle_menu_item(), "order": 17},
             {"id": "music_volume_up", "text": "Harder", "image": "volume-up.png", "action": "music_volume_up", "action_spec": {"kind": "media", "op": "volume", "arg": "up"}, "order": 20},
             {"id": "music_play_pause", "text": "[music_action] muziek", "image": "play.png", "action": "music_play_pause", "action_spec": {"kind": "media", "op": "play_pause"}, "state_spec": {"type": "music_state", "state": "playing", "action_text": "[music_action]", "on_text": "Pauzeer", "off_text": "Speel"}, "order": 30},
             {"id": "music_volume_down", "text": "Zachter", "image": "volume-down.png", "action": "music_volume_down", "action_spec": {"kind": "media", "op": "volume", "arg": "down"}, "order": 40},

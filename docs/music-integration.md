@@ -116,6 +116,15 @@ Radio. Tapping a playlist starts it on the configured player and replaces that
 player's queue. Empty favorites and failed requests show a status icon. Playback
 metadata still arrives through the existing MQTT integration.
 
+The root Music menu includes **Shuffle afspeellijsten: Aan/Uit**. The default is
+off (`music_assistant_playlist_shuffle=false`). The setting is saved using the
+normal `store_settings` policy and applies the next time a favorite playlist is
+started from Homescreen. The chosen value is sent explicitly as `shuffle` in
+the `player_queues/play_media` request, including `false` for playback in playlist
+order. It does not change a currently playing playlist or radio playback.
+Existing menus receive the toggle automatically after restarting Homescreen;
+no configuration wizard rerun is needed.
+
 Radio/playlist loading and startup use a held hourglass in the central feedback
 slot. It disappears after the list loads and changes to Play once a playback
 command is accepted. See `docs/menu-system.md` for the full icon mapping.
